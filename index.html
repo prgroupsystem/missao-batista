@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d3b27">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Missão Batista">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>App Missão Batista</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="logo-192.png">
+<link rel="apple-touch-icon" href="logo-192.png">
+<style>
+  html,body{margin:0;height:100%;background:#0d3b27;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  #app{position:fixed;inset:0;width:100%;height:100%;border:0;background:#fff}
+  #capa{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;box-sizing:border-box;background:linear-gradient(160deg,#0d3b27,#1f6b45);color:#fff;text-align:center;overflow:auto}
+  .box{max-width:440px;width:100%}
+  .box img{width:110px;height:110px;border-radius:24px;background:#fff;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+  h1{font-size:26px;margin:16px 0 4px}
+  p{opacity:.9;line-height:1.45;margin:6px 0}
+  button,a.bt{display:block;width:100%;box-sizing:border-box;border:0;border-radius:14px;padding:16px;font-size:18px;font-weight:700;margin-top:14px;cursor:pointer;text-decoration:none}
+  .pri{background:#ffd34d;color:#0d3b27}
+  .sec{background:rgba(255,255,255,.15);color:#fff}
+  .dica{background:rgba(255,255,255,.12);border-radius:14px;padding:14px;margin-top:14px;text-align:left;font-size:15px;line-height:1.5;display:none}
+  .ok{display:none;background:#e6f3ea;color:#0d3b27;border-radius:14px;padding:14px;margin-top:14px;font-weight:600}
+</style>
+</head>
+<body>
+<div id="capa">
+  <div class="box">
+    <img src="logo-192.png" alt="">
+    <h1>App Missão Batista</h1>
+    <p>Escola Missão Batista · Saubara-BA</p>
+    <button class="pri" id="btInstalar">📲 Instalar o app</button>
+    <div class="dica" id="dicaIos">No iPhone: toque em <b>Compartilhar</b> (quadrado com seta ⬆️, embaixo da tela) e depois em <b>Adicionar à Tela de Início</b> → <b>Adicionar</b>.</div>
+    <div class="dica" id="dicaOutro">Toque nos <b>três pontinhos ⋮</b> do navegador e escolha <b>Instalar app</b> ou <b>Adicionar à tela inicial</b>.<br>No computador: clique no ícone <b>⊕ Instalar</b> que aparece no fim da barra de endereço (Chrome ou Edge).</div>
+    <div class="ok" id="ok">✅ Pronto! O ícone <b>Missão Batista</b> já está no seu aparelho. Pode abrir por ele.</div>
+    <button class="sec" id="btAbrir">Abrir o app sem instalar</button>
+  </div>
+</div>
+<script>
+var APP = 'https://script.google.com/macros/s/AKfycbxVAVaWR2MlNu37ik6wj5cHw8zu0W0yhb_a3PZMOIHcPQfY9pcpAxh1-vT3U3Cg_zjRIQ/exec';
+var instalado = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true || /[?&]app=1/.test(location.search);
+var ios = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+var pedido = null;
+function abrirApp(){
+  var f = document.createElement('iframe');
+  f.id = 'app'; f.src = APP; f.allow = 'clipboard-write; fullscreen; geolocation;';
+  document.body.appendChild(f);
+  document.getElementById('capa').style.display = 'none';
+}
+if (instalado) { abrirApp(); }
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function(){});
+addEventListener('beforeinstallprompt', function(e){ e.preventDefault(); pedido = e; });
+addEventListener('appinstalled', function(){ document.getElementById('ok').style.display = 'block'; document.getElementById('btInstalar').style.display = 'none'; });
+document.getElementById('btInstalar').onclick = function(){
+  if (pedido) {
+    pedido.prompt();
+    pedido.userChoice.then(function(r){ if (r.outcome === 'accepted') { document.getElementById('ok').style.display = 'block'; document.getElementById('btInstalar').style.display = 'none'; } pedido = null; });
+  } else {
+    document.getElementById(ios ? 'dicaIos' : 'dicaOutro').style.display = 'block';
+  }
+};
+document.getElementById('btAbrir').onclick = abrirApp;
+</script>
+</body>
+</html>
