@@ -50,13 +50,33 @@ var APP = 'https://script.google.com/macros/s/AKfycbxVAVaWR2MlNu37ik6wj5cHw8zu0W
 var instalado = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true || /[?&]app=1/.test(location.search);
 var ios = /iPhone|iPad|iPod/i.test(navigator.userAgent);
 var pedido = null;
+// Carrega a tela do app direto do servidor, SEM usar a conta Google do aparelho
+// (evita o erro "Não foi possível abrir o arquivo" de quem tem várias contas Google).
+var CHAVE = 'mb.tela.v1';
+function montar(html){
+  html = html.replace("var API_URL = '';", "var API_URL = '" + APP + "';");
+  window.MB_CASCA = 2;
+  html = html.replace('<head>', '<head><script>window.MB_CASCA=2;<\/script><link rel="manifest" href="manifest.webmanifest">');
+  document.open(); document.write(html); document.close();
+}
+function buscarTela(){
+  return fetch(APP + '?tela=1&t=' + Date.now(), { credentials: 'omit' }).then(function(r){
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return r.text();
+  }).then(function(t){
+    if (t.indexOf('var API_URL') < 0) throw new Error('resposta inesperada');
+    try { localStorage.setItem(CHAVE, t); } catch(e){}
+    return t;
+  });
+}
 function abrirApp(){
-  var f = document.createElement('iframe');
-  f.id = 'app'; f.src = APP; f.allow = 'clipboard-write; fullscreen; geolocation;';
-  f.onload = function(){ setTimeout(function(){ f.className = 'pronto'; document.getElementById('carregando').style.display = 'none'; }, 400); };
-  document.getElementById('carregando').style.display = 'flex';
-  document.body.appendChild(f);
   document.getElementById('capa').style.display = 'none';
+  document.getElementById('carregando').style.display = 'flex';
+  var guardada = null; try { guardada = localStorage.getItem(CHAVE); } catch(e){}
+  if (guardada) { buscarTela().catch(function(){}); setTimeout(function(){ montar(guardada); }, 50); return; }
+  buscarTela().then(montar).catch(function(){
+    document.getElementById('carregando').innerHTML = '<img src="logo-192.png" alt=""><div style="max-width:320px;padding:0 20px">Não consegui abrir o app agora. Confira a internet e tente de novo.</div><button class="pri" style="max-width:280px" onclick="location.reload()">Tentar de novo</button>';
+  });
 }
 if (instalado) { abrirApp(); }
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function(){});
