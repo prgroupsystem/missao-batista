@@ -56,7 +56,12 @@ var CHAVE = 'mb.tela.v1';
 function montar(html){
   html = html.replace("var API_URL = '';", "var API_URL = '" + APP + "';");
   window.MB_CASCA = 2;
-  html = html.replace('<head>', '<head><script>window.MB_CASCA=2;<\/script><link rel="manifest" href="manifest.webmanifest">');
+  var conferir = '(function(){var A=' + JSON.stringify(APP) + ',K=' + JSON.stringify(CHAVE) + ';setTimeout(function(){' +
+    'fetch(A+"?tela=1&t="+Date.now(),{credentials:"omit",cache:"no-store"}).then(function(r){return r.ok?r.text():null;}).then(function(t){' +
+    'if(!t||t.indexOf("var API_URL")<0)return;var v=null;try{v=localStorage.getItem(K);}catch(e){}' +
+    'if(t!==v){try{localStorage.setItem(K,t);}catch(e){return;}location.reload();}' +
+    '}).catch(function(){});},800);})();';
+  html = html.replace('<head>', '<head><script>window.MB_CASCA=2;' + conferir + '<\/script><link rel="manifest" href="manifest.webmanifest">');
   document.open(); document.write(html); document.close();
 }
 function buscarTela(){
@@ -73,7 +78,7 @@ function abrirApp(){
   document.getElementById('capa').style.display = 'none';
   document.getElementById('carregando').style.display = 'flex';
   var guardada = null; try { guardada = localStorage.getItem(CHAVE); } catch(e){}
-  if (guardada) { buscarTela().catch(function(){}); setTimeout(function(){ montar(guardada); }, 50); return; }
+  if (guardada) { setTimeout(function(){ montar(guardada); }, 50); return; }
   buscarTela().then(montar).catch(function(){
     document.getElementById('carregando').innerHTML = '<img src="logo-192.png" alt=""><div style="max-width:320px;padding:0 20px">Não consegui abrir o app agora. Confira a internet e tente de novo.</div><button class="pri" style="max-width:280px" onclick="location.reload()">Tentar de novo</button>';
   });
