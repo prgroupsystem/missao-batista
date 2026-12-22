@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Assinatura da matrícula — Escola Missão Batista</title>
+<link rel="icon" href="../logo-192.png">
+<style>
+  body{margin:0;background:#eef2ef;font-family:Arial,Helvetica,sans-serif;color:#111}
+  .topo{background:#0d3b27;color:#fff;padding:12px 16px;font-size:15px;text-align:center;display:flex;align-items:center;justify-content:center;gap:10px}
+  .topo img{width:34px;height:34px;border-radius:50%;background:#fff}.topo .ok{color:#86efac}
+  #doc{max-width:860px;margin:14px auto;background:#fff;padding:22px 20px;border-radius:8px;box-shadow:0 2px 12px rgba(0,0,0,.12);overflow-x:auto}
+  #doc:empty{display:none}
+  #doc .pg{margin-bottom:26px;padding-bottom:16px;border-bottom:2px dashed #cbd5e1}#doc .pg:last-of-type{border-bottom:0}
+  #doc .imp .semes{min-height:0}
+  .caixa{max-width:860px;margin:0 auto 30px;background:#fff;padding:16px 18px;border-radius:8px;box-shadow:0 2px 12px rgba(0,0,0,.12);box-sizing:border-box}
+  .caixa h2{margin:0 0 6px;font-size:17px}.caixa label{display:block;margin:12px 0 4px;font-size:14px;font-weight:700}.caixa label.ck{font-weight:400;display:flex;gap:8px;align-items:flex-start}
+  #cpf,#nome{width:100%;box-sizing:border-box;padding:12px;font-size:16px;border:1.5px solid #cbd5e1;border-radius:8px}
+  #cv{width:100%;height:170px;border:2px dashed #f6be22;border-radius:10px;background:#fff;touch-action:none;display:block}
+  button{background:#168a45;color:#fff;border:0;border-radius:10px;padding:14px 18px;font-size:16px;font-weight:700;margin-top:14px;width:100%;cursor:pointer}
+  button:disabled{opacity:.6;cursor:default}
+  button.sec{background:#e5e7eb;color:#111;padding:8px;font-size:14px;margin-top:6px} button.sec2{background:#f6be22;color:#111;margin-top:8px}
+  .instr{margin-top:14px;border-left:5px solid #f6be22}.instr ol{margin:8px 0 6px 20px;padding:0;font-size:15px;line-height:1.5}.instr li{margin:6px 0}
+  .dica{font-size:13px;color:#475569;margin:4px 0}
+  #msg{margin-top:10px;color:#b91c1c;font-size:14px}
+  .carregando{text-align:center;padding:40px 16px;color:#475569;font-size:15px}
+  @media (max-width:600px){ #doc{margin:10px 6px;padding:12px 8px} .caixa{margin:0 6px 24px} }
+  @media print{ @page{size:A4;margin:12mm} .topo,.caixa,.instr{display:none!important} #doc{box-shadow:none;margin:0;padding:0;max-width:none} body{background:#fff}
+    #doc .pg{border:0;margin:0;padding:0;page-break-after:always} #doc .pg:last-of-type{page-break-after:auto} #doc .imp .semes{min-height:262mm} }
+</style>
+</head>
+<body>
+<div class="topo" id="topo"><img src="../logo-192.png" alt=""><span>Escola Missão Batista — ficha de matrícula e termos</span></div>
+<div id="instr"></div>
+<div id="doc"></div>
+<div id="fim"><div class="carregando">Carregando o documento…</div></div>
+<script>
+// API do App Missão Batista (Google Apps Script). A página fica fora do Google para abrir mesmo com várias contas Google logadas.
+var API = "https://script.google.com/macros/s/AKfycbxVAVaWR2MlNu37ik6wj5cHw8zu0W0yhb_a3PZMOIHcPQfY9pcpAxh1-vT3U3Cg_zjRIQ/exec";
+var tok = (new URLSearchParams(location.search).get("t") || "").trim();
+var INFO = {};
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s == null ? "" : s).replace(/[&<>"]/g, function(c){ return { "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c]; }); }
+function api(acao, dados){
+  var local = null; try { if(window.parent !== window && window.parent.API_PUBLICA) local = window.parent.API_PUBLICA; } catch(e){}   // simulador de teste
+  if(local) return new Promise(function(ok, err){ setTimeout(function(){ var j = local({ acao: acao, dados: dados }); j.ok ? ok(j.dados) : err(new Error(j.erro)); }, 150); });
+  return fetch(API, { method:"POST", body: JSON.stringify({ acao: acao, dados: dados }), headers:{ "Content-Type":"text/plain;charset=utf-8" }, credentials:"omit", redirect:"follow" })
+    .then(function(r){ return r.json(); })
+    .then(function(j){ if(!j.ok) throw new Error(j.erro || "Não foi possível concluir."); return j.dados; });
+}
+function INSTR(){ return '<div class="caixa instr"><h2>📝 Como assinar (leva 1 minuto)</h2><ol>'
+  + '<li><b>Leia</b> a ficha de matrícula e os termos de <b>' + esc(INFO.aluno) + '</b> abaixo, rolando a tela até o final.</li>'
+  + '<li>No final da página, digite o <b>nome completo</b> e o <b>CPF</b> do responsável que está assinando.</li>'
+  + '<li><b>Desenhe a sua assinatura</b> no quadro tracejado, com o dedo (celular) ou com o mouse (computador). Errou? Toque em <b>Limpar assinatura</b> e faça de novo.</li>'
+  + '<li>Marque a caixinha <b>“Li e concordo”</b> e toque em <b>✍ Assinar</b>.</li>'
+  + '<li>Pronto! A sua assinatura aparece em todas as folhas e a escola recebe na hora.</li></ol>'
+  + '<p class="dica">🔒 A assinatura eletrônica tem validade jurídica (Lei nº 14.063/2020) e fica registrada com data, hora e código de verificação. Viu algum dado errado? Fale com a secretaria da escola <b>antes</b> de assinar.</p>'
+  + '<button type="button" class="sec2" onclick="$(\'form\').scrollIntoView({behavior:\'smooth\'})">⬇ Já li, ir para a assinatura</button></div>'; }
+function FORM(){ return '<div class="caixa" id="form"><h2>Assinatura do(a) responsável</h2><p class="dica">Preencha os 4 passos abaixo. Todos são obrigatórios.</p>'
+  + '<label>1. Nome completo de quem assina</label><input id="nome" autocomplete="name" placeholder="Ex.: Maria da Silva Souza" value="' + esc(INFO.resp) + '">'
+  + '<label>2. CPF de quem assina</label><input id="cpf" inputmode="numeric" autocomplete="off" placeholder="000.000.000-00">'
+  + '<label>3. Desenhe sua assinatura no quadro</label><p class="dica">Use o dedo no celular ou o mouse no computador, como se assinasse no papel.</p><canvas id="cv"></canvas><button type="button" class="sec" onclick="pad.limpar()">Limpar assinatura</button>'
+  + '<label class="ck"><input type="checkbox" id="ok"> 4. Li e concordo com a ficha de matrícula e com todos os termos acima e reconheço esta assinatura eletrônica como válida.</label>'
+  + '<div id="msg"></div><button id="bt" onclick="assinar()">✍ Assinar</button></div>'; }
+var IMPRIMIR = '<div class="caixa"><button onclick="window.print()">🖨 Salvar em PDF / imprimir</button><p class="dica">No celular, toque em <b>Salvar em PDF / imprimir</b> e escolha <b>Salvar como PDF</b> para guardar a sua via.</p></div>';
+function assinadoInstr(titulo){ return '<div class="caixa instr"><h2 style="color:#15803d">' + titulo + '</h2><p>Para guardar a sua via, toque em <b>🖨 Salvar em PDF / imprimir</b> no final da página.</p></div>'; }
+var pad = { limpar: function(){} };
+function montarPad(){
+  var cv = $("cv"), g = cv.getContext("2d"), des = false, u = null; pad.vazio = true;
+  function aj(){ var r = cv.getBoundingClientRect(); cv.width = Math.round(r.width); cv.height = Math.round(r.height); g.lineWidth = 2.6; g.lineCap = "round"; g.lineJoin = "round"; g.strokeStyle = "#000"; }
+  aj();
+  function p(e){ var r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * cv.width / r.width, (e.clientY - r.top) * cv.height / r.height]; }
+  cv.onpointerdown = function(e){ des = true; u = p(e); cv.setPointerCapture(e.pointerId); };
+  cv.onpointermove = function(e){ if(!des) return; var q = p(e); g.beginPath(); g.moveTo(u[0], u[1]); g.lineTo(q[0], q[1]); g.stroke(); u = q; pad.vazio = false; };
+  cv.onpointerup = cv.onpointercancel = function(){ des = false; };
+  pad.limpar = function(){ g.clearRect(0, 0, cv.width, cv.height); pad.vazio = true; };
+  pad.png = function(){ var o = document.createElement("canvas"); o.width = 360; o.height = Math.round(360 * cv.height / cv.width); o.getContext("2d").drawImage(cv, 0, 0, o.width, o.height); return o.toDataURL("image/png"); };
+  $("cpf").oninput = function(e){ var d = e.target.value.replace(/\D/g, "").slice(0, 11); e.target.value = d.replace(/(\d{3})(\d)/, "$1.$2").replace(/(\d{3})(\d)/, "$1.$2").replace(/(\d{3})(\d{1,2})$/, "$1-$2"); };
+}
+function invalido(){ $("instr").innerHTML = ""; $("doc").innerHTML = ""; $("fim").innerHTML = '<div class="caixa" style="margin-top:14px"><h2>Link inválido</h2><p>Este link não existe ou foi substituído por um mais novo. Peça um link novo à secretaria da Escola Missão Batista.</p></div>'; }
+function carregar(){
+  if(!/^[A-Za-z0-9]{24,64}$/.test(tok)) return invalido();
+  api("ficha_publica", { tok: tok }).then(function(c){
+    if(!c || !c.valido) return invalido();
+    INFO = c;
+    $("doc").innerHTML = c.html;
+    if(c.assinado){
+      $("topo").innerHTML = '<b class="ok">✓ Assinado em ' + esc(c.em) + '</b>';
+      $("instr").innerHTML = assinadoInstr("✓ Este documento já está assinado");
+      $("fim").innerHTML = IMPRIMIR;
+    } else {
+      $("topo").innerHTML = '<img src="../logo-192.png" alt=""><span>Leia e assine no final da página</span>';
+      $("instr").innerHTML = INSTR(); $("fim").innerHTML = FORM(); montarPad();
+    }
+  }).catch(function(){
+    $("fim").innerHTML = '<div class="caixa" style="margin-top:14px"><h2>Não consegui abrir o documento</h2><p>Verifique a internet e toque em tentar de novo. Se continuar, fale com a secretaria da escola.</p><button onclick="location.reload()">Tentar de novo</button></div>';
+  });
+}
+function assinar(){
+  var m = $("msg"), n = $("nome").value.trim(), c = $("cpf").value;
+  if(n.split(/\s+/).length < 2){ m.textContent = "Informe o nome completo."; return; }
+  if(c.replace(/\D/g, "").length !== 11){ m.textContent = "Informe o CPF (11 números)."; return; }
+  if(pad.vazio){ m.textContent = "Desenhe sua assinatura no quadro."; return; }
+  if(!$("ok").checked){ m.textContent = "Marque que leu e concorda."; return; }
+  var b = $("bt"); b.disabled = true; b.textContent = "Assinando…"; m.textContent = "";
+  api("ficha_assinar", { tok: tok, nome: n, cpf: c, img: pad.png(), aceite: true, ua: navigator.userAgent }).then(function(r){
+    $("doc").innerHTML = r.html;
+    $("topo").innerHTML = '<b class="ok">✓ Assinado</b>';
+    $("instr").innerHTML = assinadoInstr("✓ Assinado com sucesso!");
+    $("fim").innerHTML = '<div class="caixa"><h2 style="color:#15803d">✓ Assinado com sucesso!</h2><p>Obrigado. A Escola Missão Batista já recebeu a sua assinatura.</p></div>' + IMPRIMIR;
+    window.scrollTo(0, 0);
+  }).catch(function(e){ b.disabled = false; b.textContent = "✍ Assinar"; m.textContent = (e && e.message) || "Não foi possível assinar. Tente de novo."; });
+}
+carregar();
+</script>
+</body>
+</html>
